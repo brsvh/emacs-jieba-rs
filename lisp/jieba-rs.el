@@ -6,7 +6,7 @@
 ;; Author: Bingshan Chang <chang@bingshan.org>
 ;; Keywords: chinese, segmentation
 ;; Package-Requires: ((emacs "30.1"))
-;; Version: 0.2.1
+;; Version: 0.2.2
 
 ;; This file is not part of GNU Emacs.
 

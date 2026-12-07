@@ -3,7 +3,7 @@
 @settitle Jieba RS 用户手册
 @documentencoding UTF-8
 @documentlanguage zh_CN
-@set VERSION 0.2.1
+@set VERSION 0.2.2
 @syncodeindex vr fn
 
 @copying
@@ -40,25 +40,26 @@ Documentation License''.
 @node Top
 @top Jieba RS
 
-  Jieba RS 为 GNU Emacs 提供中文分词和按词移动，也能显示词边界、
-标注词性和提取关键词。本手册介绍安装、日常使用和定制方法。
+  Jieba RS 为 GNU Emacs 提供中文分词与按词句移动能力，还支持
+词边界显示、词性标注、关键词提取和用户词典。本手册面向日常使用，
+介绍安装、常用操作、定制选项和问题排查。
 
 @insertcopying
 @end ifnottex
 
 @menu
-* Installation::        安装软件和阅读手册。
-* Enabling::            在缓冲区中启用和定制。
+* Installation::        安装软件与打开手册。
+* Enabling::            启用次要模式与定制选项。
 * Motion::              按中文词语和句子移动。
 * Segmentation::        查看区域或缓冲区的分词结果。
-* Display::             显示词边界和词性。
-* Keywords::            提取关键词。
-* Dictionaries::        添加词语和保存用户词典。
-* Troubleshooting::     排查加载和显示问题。
+* Display::             显示词边界与词性标签。
+* Keywords::            提取文本关键词。
+* Dictionaries::        管理会话词典与用户词典文件。
+* Troubleshooting::     排查加载、显示与词典问题。
 * Copying::             GNU Free Documentation License。
 * Concept Index::       按主题查找。
 * Symbol Index::        按命令、函数和选项查找。
-* Key Index::           按键查找。
+* Key Index::           按快捷键查找。
 @end menu
 
 @node Installation
@@ -66,19 +67,21 @@ Documentation License''.
 @cindex 安装
 @cindex 动态模块
 
-  使用 Jieba RS 需要 Emacs 30.1 或更高版本，并启用动态模块支持。
-安装包中的原生模块必须与运行 Emacs 的操作系统和处理器架构匹配。
+  使用 Jieba RS 需要 GNU Emacs 30.1 或更高版本，且编译时启用了
+动态模块支持。发行归档中的原生模块必须与运行 Emacs 的操作系统
+和处理器架构匹配。
 
-  准备好适用于当前系统的 @file{jieba-rs-VERSION.tar} 安装包后，
-执行 @kbd{M-x package-install-file @key{RET}}，输入归档文件的路径。
-Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动解包。
+  获取适用于当前系统的 @file{jieba-rs-@var{version}.tar} 安装包
+后，执行 @kbd{M-x package-install-file @key{RET}} 并选择该归档
+文件。Emacs 会自动安装其中的 Lisp 代码、动态模块、更新日志和
+Info 手册，无需手动解包。
 
-  安装完成后，在含有中文的缓冲区中执行 @kbd{M-x jieba-rs-mode}
-即可启用。如何定制和自动启用，参见 @ref{Enabling}。
+  安装完成后，在包含中文的缓冲区中执行 @kbd{M-x jieba-rs-mode}
+即可开始使用。自动启用与定制方式见 @ref{Enabling}。
 
-  输入 @kbd{C-h i m Jieba RS @key{RET}} 可以阅读本手册。
-如果手册以单独的 Info 文件提供，使用 @kbd{C-u M-x info}，
-然后输入该文件的路径。
+  按下 @kbd{C-h i m Jieba RS @key{RET}} 可以在 Emacs 中阅读本
+手册。如果手册以独立的 Info 文件提供，可执行
+@kbd{C-u M-x info @key{RET}} 并输入该文件的路径。
 
 @node Enabling
 @chapter 启用与定制
@@ -87,64 +90,67 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @vindex jieba-rs-mode-map
 @vindex jieba-rs-mode-hook
 
-  在含有中文的缓冲区中执行 @kbd{M-x jieba-rs-mode}。
-这个缓冲区局部的次要模式加载原生模块和已配置的用户词典，
-在模式行显示 @samp{Jieba}，并重映射词句移动命令。
-词边界与词性显示需要分别打开；启用模式本身不会显示标注。
+  在包含中文的缓冲区中执行 @kbd{M-x jieba-rs-mode} 即可启用本
+模式。这是一个仅作用于当前缓冲区的次要模式：启用后会加载原生
+模块和已配置的用户词典，在模式行显示 @samp{Jieba}，并接管标准
+的词句移动命令。词边界和词性标注默认关闭，需要按需单独开启。
 
-  再次执行该命令即可禁用模式。禁用时恢复原有移动命令，清除当前
-缓冲区的两种标注并取消待执行的显示刷新。已经加入共享词典的词语
-仍然保留；词典的作用范围见 @ref{Dictionaries}。
+  再次执行 @kbd{M-x jieba-rs-mode} 会关闭模式，恢复原有移动键位，
+清除当前缓冲区的词边界和词性标注，并取消尚未执行的刷新任务。
+已经加载到共享词典中的词语会继续保留；词典的作用范围见
+@ref{Dictionaries}。
 
-  在 Lisp 中，@code{(jieba-rs-mode 1)} 启用模式，
-@code{(jieba-rs-mode -1)} 禁用模式。若需在 Text mode 及其派生模式
-中自动启用，可将以下示例加入初始化文件：
+  在 Lisp 中，调用 @code{(jieba-rs-mode 1)} 启用模式，调用
+@code{(jieba-rs-mode -1)} 关闭模式。如果希望在 Text mode 及其
+派生模式中自动启用，可以在初始化文件中加入：
 
 @lisp
 (add-hook 'text-mode-hook #'jieba-rs-mode)
 @end lisp
 
-  @code{jieba-rs-mode-hook} 是普通次要模式钩子，在模式切换后运行，
-不接收参数，当前缓冲区为发生切换的缓冲区。若只希望在启用时执行
-动作，钩子函数应先检查 @code{jieba-rs-mode} 的值。
+  @code{jieba-rs-mode-hook} 是标准的次要模式钩子，在启用或关闭
+模式后于对应缓冲区中运行，不接收参数。如果只想在启用模式时执行
+操作，应在钩子函数中先判断 @code{jieba-rs-mode} 是否为非
+@code{nil}。
 
-  使用 @kbd{M-x customize-group @key{RET} jieba-rs @key{RET}}
-定制选项和外观。选项默认是全局值；需要只影响当前缓冲区时，可使用
-@code{setq-local}，例如：
+  执行 @kbd{M-x customize-group @key{RET} jieba-rs @key{RET}}
+可以定制各类选项与显示外观。选项默认全局生效；若只想覆盖当前
+缓冲区的设置，可使用 @code{setq-local}，例如：
 
 @lisp
 (setq-local jieba-rs-hmm nil)
 @end lisp
 
-  分词、关键词、词移动及显示命令要求原生模块已加载。通常先启用
-模式即可满足此条件。模块在同一 Emacs 进程中共享；加载后，
-分词等命令也可在未启用模式的缓冲区中单独调用。
+  分词、关键词提取、按词移动及可视标注命令都依赖原生模块。通常
+启用一次 @code{jieba-rs-mode} 即可完成加载；原生模块在整个
+Emacs 进程中共享，加载完成后，即使在未启用模式的缓冲区中也能
+直接调用这些命令。
 
 @node Motion
 @chapter 按词句移动
 @cindex 词移动
 @cindex 句移动
 
-  @code{jieba-rs-mode} 通过 @code{jieba-rs-mode-map} 重映射标准
-移动命令。下表列出标准 Emacs 键位；若你给原命令设置了其他键位，
-重映射也会作用于那些键位。
+  @code{jieba-rs-mode} 通过 @code{jieba-rs-mode-map} 重映射
+Emacs 的标准词句移动命令。下表列出默认键位；如果你为原命令绑定
+了其他键位，重映射同样会生效。
 
 @table @kbd
 @item M-f
-向前移动一个词（@code{jieba-rs-forward-word}），替代
+向前移动一个中文词（@code{jieba-rs-forward-word}），替代
 @code{forward-word}。
 
 @item M-b
-向后移动一个词（@code{jieba-rs-backward-word}），替代
+向后移动一个中文词（@code{jieba-rs-backward-word}），替代
 @code{backward-word}。
 
 @item M-e
-向前移动一句（@code{jieba-rs-forward-sentence}），替代
-@code{forward-sentence}。
+向前移动一个中文句子（@code{jieba-rs-forward-sentence}），
+替代 @code{forward-sentence}。
 
 @item M-a
-向后移动一句（@code{jieba-rs-backward-sentence}），替代
-@code{backward-sentence}。
+向后移动一个中文句子（@code{jieba-rs-backward-sentence}），
+替代 @code{backward-sentence}。
 @end table
 
 @kindex M-f @r{(jieba-rs-mode)}
@@ -155,19 +161,21 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @findex jieba-rs-backward-word
 @findex jieba-rs-forward-sentence
 @findex jieba-rs-backward-sentence
-  四个命令都接受数值前缀，表示移动次数；负数反向移动，零不移动。
-例如 @kbd{C-u 3 M-f} 向前移动三个词。它们遵守窄化范围，
-到达可访问区域的边界后停止。
+  这四个命令都支持数值前缀参数，用于指定移动次数；负数表示反方向
+移动，0 不移动。例如 @kbd{C-u 3 M-f} 向前移动三个词。它们同样
+支持 Shift 选区，并遵循窄化限制，到达当前可访问区域的边界后即
+停止。
 
-  词移动使用精确分词和 @code{jieba-rs-hmm}，按行处理原文，
-跳过纯空白词元。向前移动停在词尾，向后移动停在词首。
-@code{jieba-rs-segment-function} 只影响显式分词命令，
-不改变词移动所用的算法。参见 @ref{Segmentation}。
+  按词移动固定使用精确分词和 @code{jieba-rs-hmm}，按行切分原文
+并跳过纯空白词元；向前移动停在词尾，向后移动停在词首。
+@code{jieba-rs-segment-function} 只影响显式分词命令，不改变
+按词移动的算法。参见 @ref{Segmentation}。
 
-  句移动将 @samp{。}、@samp{！}、@samp{？} 和换行视为分隔符，
-不依赖分词算法。向前移动越过连续的句末分隔符；没有终止标点的
-最后一句结束于可访问区域末尾。向后移动跳过尾部标点及空白，
-返回句首。英文句号 @samp{.} 不属于这些分隔符。
+  按句移动将 @samp{。}、@samp{！}、@samp{？} 和换行视为句末
+分隔符，不依赖分词算法，也不要求原生模块已加载。向前移动会越过
+连续的句末分隔符；如果最后一句没有句末标点，则直接停在当前可访问
+区域的末尾。向后移动会跳过前一句末尾的标点与空白，停在句首。
+英文句号 @samp{.} 不被视为中文句末分隔符。
 
 @node Segmentation
 @chapter 查看分词结果
@@ -176,41 +184,43 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @findex jieba-rs-segment-region
 @findex jieba-rs-segment-buffer
 
-  选取区域后执行 @kbd{M-x jieba-rs-segment-region}，或执行
-@kbd{M-x jieba-rs-segment-buffer} 处理整个可访问的缓冲区。
-这两个命令不改变原文，也不移动原缓冲区中的 point。结果显示在
-只读的 @samp{*jieba-rs-segment*} 缓冲区中，以 @samp{ | } 分隔词语；
-再次分词会替换其中的内容。缓冲区命令遵守窄化范围。
+  选中一段文本后执行 @kbd{M-x jieba-rs-segment-region}，或执行
+@kbd{M-x jieba-rs-segment-buffer} 处理当前缓冲区的全部可访问
+文本。这两个命令既不会修改原文，也不会移动原缓冲区中的光标位置。
+分词结果会显示在只读的 @samp{*jieba-rs-segment*} 缓冲区中，词语
+之间以 @samp{ | } 分隔；再次执行会覆盖旧内容。缓冲区分词遵守
+窄化范围。
 
-  区域命令还会显示工具提示；未启用 @code{tooltip-mode} 或
-无法使用图形工具提示时，结果显示在回显区。
+  执行区域分词时还会弹出工具提示；在未开启 @code{tooltip-mode}
+或无法显示图形提示的环境中，结果会退回到回显区显示。
 
 @defopt jieba-rs-segment-function
-选择区域和缓冲区分词的算法，默认值为
+指定区域分词和缓冲区分词所用的算法，默认值为
 @code{jieba-rs-module-segment}。
 
 @table @code
 @item jieba-rs-module-segment
-精确模式，按词语切分文本，适合一般阅读与分析。
+精确模式，尽量按自然词边界切分，适合一般阅读与文本分析。
 
 @item jieba-rs-module-segment-all
-全模式，扫描所有可能的词语，结果可能相互重叠。
+全模式，扫描出句子中所有可能的词语，结果可能相互重叠。
 
 @item jieba-rs-module-segment-search
-搜索引擎模式，在精确分词基础上对长词进一步切分，适合生成搜索词元。
+搜索引擎模式，在精确分词基础上进一步切分长词，适合构建检索词元。
 @end table
 @end defopt
 
 @defopt jieba-rs-hmm
-非 @code{nil} 时启用基于隐马尔可夫模型的新词发现，默认值为
-@code{t}。此选项影响精确分词、搜索分词、词性标注、词移动和
-可视词边界；全模式不使用它。关键词选项为 @code{precise} 时也
-使用此值，TF-IDF 和 TextRank 的原生提取接口不接收此选项。
+非 @code{nil} 时启用基于隐马尔可夫模型（HMM）的新词发现，默认
+值为 @code{t}。此选项会影响精确分词、搜索引擎分词、词性标注、
+按词移动以及词边界与词性显示，但不影响全模式分词。提取关键词时，
+仅当 @code{jieba-rs-extract-function} 设为 @code{precise} 才会
+参考此选项；TF-IDF 和 TextRank 提取不使用它。
 @end defopt
 
-  分词输入必须是 Unicode 文本，或纯 ASCII 的单字节字符串。
-如果文本是含非 ASCII 字节的单字节字符串，应先按原编码解码。
-原生模块会拒绝这类未解码输入，以免字符位置与缓冲区位置不一致。
+  分词输入必须是合法的 Unicode 文本，或纯 ASCII 单字节字符串。
+如果文本是包含非 ASCII 字节的未解码单字节字符串，应先按原编码
+解码；原生模块会拒绝这类输入，以免字符偏移与缓冲区位置错位。
 
 @node Display
 @chapter 词边界与词性显示
@@ -220,22 +230,25 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @findex jieba-rs-toggle-boundaries
 @findex jieba-rs-toggle-tags
 
-  执行 @kbd{M-x jieba-rs-toggle-boundaries} 显示词间分隔符，
-执行 @kbd{M-x jieba-rs-toggle-tags} 显示词性标签。两种显示可以
-独立切换，再次执行相应命令即可关闭。它们使用@dfn{覆盖层}
-（只改变显示的对象），不会向原文插入空格或标签。
+  执行 @kbd{M-x jieba-rs-toggle-boundaries} 可以在词语之间显示
+视觉分隔符，执行 @kbd{M-x jieba-rs-toggle-tags} 可以在词尾显示
+词性标签。两种显示可以独立开关，再次执行对应命令即可关闭。它们
+通过 Emacs 的@dfn{覆盖层}实现，只改变显示效果，不会向原文插入
+空格或任何文本。
 
-  标注覆盖所有显示当前缓冲区的窗口的可见文本，重叠范围只标注一次。
-折叠或其他不可见文本不显示标注。编辑后会先清除旧标注，再在空闲时
-重建；滚动、窗口变化、窄化、显示配置或共享词典变化也会触发刷新。
-切换主模式、关闭缓冲区或禁用 @code{jieba-rs-mode} 会清除显示。
+  标注会覆盖所有显示当前缓冲区的窗口中的可见文本，且多个窗口重叠
+的区域不会重复叠加标注；折叠或其他不可见文本会被跳过。编辑文本后，
+旧标注会先被清除，再在 Emacs 空闲时自动重建；滚动、窗口尺寸变化、
+窄化、相关选项改动或共享词典更新时也会触发刷新。切换主模式、关闭
+缓冲区或关闭 @code{jieba-rs-mode} 会一并清除显示。
 
-  显示固定使用精确分词，不受 @code{jieba-rs-segment-function}
-影响。词性标签将常见代码转换为 @samp{noun}、@samp{verb}、
-@samp{adj} 等名称；没有映射的代码原样显示。
+  可视标注固定使用精确分词，不受 @code{jieba-rs-segment-function}
+影响。词性标签会将常见词性代码映射为 @samp{noun}、@samp{verb}、
+@samp{adj} 等更易读的名称；未收录的代码则按原样显示。
 
 @defopt jieba-rs-boundary-separator
-词间显示的分隔字符串，默认为两个普通空格。该字符串只用于显示。
+词边界显示所用的分隔字符串，默认为两个普通空格。该字符串仅用于
+覆盖层显示，不写入缓冲区。
 @end defopt
 
 @defvr Face jieba-rs-boundary-face
@@ -243,33 +256,36 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @end defvr
 
 @defvr Face jieba-rs-tag-face
-词性标签的外观，默认继承 @code{font-lock-keyword-face} 并使用斜体。
+词性标签的外观，默认继承 @code{font-lock-keyword-face} 并以斜体
+显示。
 @end defvr
 
 @defopt jieba-rs-max-display-line-length
-允许显示标注的最大行长，默认为 10000 个字符。计数不包括行尾换行，
-并遵守窄化范围。超过上限的行不显示词边界或词性。
+允许显示词边界或词性标签的最大行长，默认为 10000 个字符。计数
+不含行尾换行符，并遵守窄化范围；超出上限的行会被跳过。
 
-设为 @code{nil} 可处理任意长度的行，但超长行可能使 Emacs 停顿。
-这个上限不限制词移动、区域分词、缓冲区分词或关键词提取。
+设为 @code{nil} 可取消行长限制，但处理超长行可能导致 Emacs 短暂
+卡顿。此上限仅针对可视标注，不限制按词移动、显式分词或关键词
+提取。
 @end defopt
 
 @defopt jieba-rs-normalize-rules
-对显示分词所用的文本副本应用的规则，格式为
-@code{((@var{mode} . @var{rules}) @dots{})}。
+词边界和词性显示在分词前会对文本副本做归一化处理，此选项用于配置
+归一化规则，格式为 @code{((@var{mode} . @var{rules}) @dots{})}，
 每条规则为 @code{(@var{regexp} . @var{replacement})}。
 
-使用第一个匹配当前主模式或其父模式的条目；没有匹配条目时，
-使用以 @code{t} 开头的后备条目。匹配模式的规则和后备规则不会合并。
-规则按顺序应用。
+系统会选用第一条匹配当前主模式或其父模式的规则集；若无匹配项，
+则使用以 @code{t} 为键的默认规则集。主模式规则与默认规则不会
+合并，选定规则集内的条目按先后顺序依次应用。
 
-默认规则把控制字符、字节顺序标记和部分空白转换为普通空格。
-自定义规则应每次只匹配一个字符，并替换为一个普通空格，保持文本
-字符数不变。此选项不会修改缓冲区，也不影响词移动或显式分词命令。
+默认规则会将控制字符、字节顺序标记及部分空白字符替换成普通空格。
+自定义规则必须保证每次只匹配单个字符并替换为单个普通空格，以维持
+字符数不变。此选项不会改动缓冲区文本，也不影响按词移动和显式分词
+命令。
 @end defopt
 
-  例如，下面只在当前缓冲区中将制表符、换行和全角空格转换为空格，
-供可视标注分词使用：
+  例如，下面只在当前缓冲区中将制表符、换行符和全角空格替换为普通
+空格，供可视标注分词使用：
 
 @lisp
 (setq-local jieba-rs-normalize-rules
@@ -279,9 +295,10 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @vindex jieba-rs-tag-names
 @vindex jieba-rs-boundaries-overlays
 @vindex jieba-rs-tag-overlays
-  @code{jieba-rs-tag-names} 是词性名称映射常量。
+  @code{jieba-rs-tag-names} 是内置的词性名称映射表。
 @code{jieba-rs-boundaries-overlays} 和 @code{jieba-rs-tag-overlays}
-记录当前缓冲区的覆盖层。它们不是用户选项；显示开关应使用上述命令。
+分别保存当前缓冲区的词边界和词性覆盖层。三者都不是用户选项；开关
+显示请使用上述交互命令。
 
 @node Keywords
 @chapter 提取关键词
@@ -291,31 +308,31 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @findex jieba-rs-extract-keywords-region
 @findex jieba-rs-extract-keywords-buffer
 
-  执行 @kbd{M-x jieba-rs-extract-keywords-region} 处理区域，
-或执行 @kbd{M-x jieba-rs-extract-keywords-buffer} 处理缓冲区的
-可访问部分。命令询问 @samp{Top K: }，默认值为 10，表示最多返回
-多少个关键词。输入非负整数；零得到空结果。
+  选中区域后执行 @kbd{M-x jieba-rs-extract-keywords-region}，或
+执行 @kbd{M-x jieba-rs-extract-keywords-buffer} 处理当前缓冲区的
+全部可访问内容。命令会提示输入 @samp{Top K: }（默认为 10），表示
+最多返回的关键词数量；输入 0 会得到空结果。
 
-  数值前缀可以直接指定数量，例如
-@kbd{C-u 5 M-x jieba-rs-extract-keywords-region}。单独使用
-@kbd{C-u} 不指定数字，命令仍会询问数量。
+  使用数值前缀参数可直接跳过提问，例如
+@kbd{C-u 5 M-x jieba-rs-extract-keywords-region} 表示提取前 5 个
+关键词。仅按 @kbd{C-u} 而不指定数字时，仍会弹出数量提示。
 
-  结果显示在只读的 @samp{*jieba-rs-extract*} 缓冲区，每行列出
-一个关键词及其权重；再次提取会替换原结果。命令不改写源文本。
+  结果会展示在只读的 @samp{*jieba-rs-extract*} 缓冲区中，每行列出
+一个关键词及其权重；再次提取会替换原有内容。命令不修改源文本。
 
 @defopt jieba-rs-extract-function
-选择关键词提取方法，默认为 @code{tfidf}。
+选择关键词提取方法，默认值为 @code{tfidf}。
 
 @table @code
 @item tfidf
-使用 TF-IDF 提取关键词。
+使用 TF-IDF 算法提取关键词。
 
 @item textrank
-使用 TextRank 提取关键词。
+使用 TextRank 算法提取关键词。
 
 @item precise
-返回精确模式的分词结果，每行显示一个词，不显示权重。
-命令仍接受或询问 Top K，但该值不限制此模式的结果数量。
+直接返回精确分词结果，每行一个词且不显示权重。命令仍会接受或询问
+Top K，但该数值不限制此模式下的输出条数。
 @end table
 @end defopt
 
@@ -324,21 +341,23 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @cindex 用户词典
 @cindex 保存词语
 
-  用户词典补充内置词典，使专有名词或常用词组能作为一个词处理。
-词典由同一 Emacs 进程中的所有缓冲区共享。成功添加或加载词语后，
-词移动会使用新词典，已启用的词边界和词性显示会重新刷新。
+  用户词典用于补充内置词典，让专有名词或习惯词组能作为一个整体被
+切分。词典在同一 Emacs 进程的所有缓冲区之间共享。成功添加词语或
+加载词典文件后，按词移动会立即采用新词典，已开启的词边界和词性
+标注也会自动刷新。
 
 @defopt jieba-rs-user-dict
 用户词典文件的路径，默认为 @code{user-emacs-directory} 下的
-@file{jieba-rs/user.dict}。设为 @code{nil} 会禁用自动加载和保存。
+@file{jieba-rs/user.dict}。设为 @code{nil} 将禁用自动加载和
+持久化保存。
 @end defopt
 
-  启用 @code{jieba-rs-mode} 时，若配置的文件存在，就加载它。
-同一会话中，文件身份、大小和时间未变化时复用已加载的内容。
-文件不存在时跳过自动加载；读取失败时显示警告。
+  启用 @code{jieba-rs-mode} 时，如果配置的词典文件存在，会自动
+加载。在同一次 Emacs 会话中，只要文件本身没有改动，再次启用模式
+便不会重复加载；文件不存在时静默跳过，读取或解析失败时则弹出警告。
 
-  词典文件使用 UTF-8 编码，每行写一个词语、非负整数词频和可选
-词性，以空白分隔。例如：
+  词典文件使用 UTF-8 编码，每行一条记录，按空白分隔依次填写词语、
+非负整数词频和可选词性标签。例如：
 
 @example
 星际争霸 100 nz
@@ -346,40 +365,43 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 @end example
 
 @findex jieba-rs-add-word
-  执行 @kbd{M-x jieba-rs-add-word}，在 @samp{Word: } 提示后
-输入词语，将其加入当前会话。交互调用会自动建议词频，不指定词性。
-使用 @kbd{C-u M-x jieba-rs-add-word} 还会将记录追加到用户词典；
-必要时创建父目录。若写入失败，词语仍在当前会话中有效。
+  执行 @kbd{M-x jieba-rs-add-word}，在 @samp{Word: } 提示后输入
+词语即可加入当前会话词典。交互调用会自动建议词频，不附加词性标签。
+带前缀参数调用 @kbd{C-u M-x jieba-rs-add-word} 时，还会将该条目
+追加保存到用户词典文件中（若父目录不存在会自动创建）。即使写文件
+失败，词语在当前会话中仍然有效。
 
-  从 Lisp 调用时可提供词频、词性及是否保存，返回实际使用的词频。
-以下示例要求模块已经加载，将词语及标签加入会话并保存到文件：
+  从 Lisp 调用时可显式指定词频、词性以及是否写入文件，函数返回
+实际采用的词频。下面的示例假设原生模块已经加载，将词语和标签加入
+会话并写入用户词典：
 
 @lisp
 (jieba-rs-add-word "量子计算机" 200 "nz" t)
 @end lisp
 
-  完整参数为 @code{(jieba-rs-add-word @var{word} &optional
+  完整调用签名为 @code{(jieba-rs-add-word @var{word} &optional
 @var{freq} @var{tag} @var{persist})}。@var{freq} 为 @code{nil}
-时自动建议词频；@var{tag} 为 @code{nil} 时不提供新标签。
-@var{persist} 为非 @code{nil} 时保存记录。
+时自动建议词频；@var{tag} 为 @code{nil} 时不设置新标签；
+@var{persist} 为非 @code{nil} 时将记录追加写入用户词典文件。
 
 @findex jieba-rs-reload-user-dict
-  修改词典文件后，执行 @kbd{M-x jieba-rs-reload-user-dict}
-可强制重载，即使文件状态未变化。此命令会自行加载模块；未配置
-现存文件或加载失败时会报错。
+  编辑用户词典文件后，执行 @kbd{M-x jieba-rs-reload-user-dict}
+可以强制重新加载，即使文件状态未发生变化也会重新读取。该命令会
+自行加载原生模块；如果未配置词典路径、文件不存在或加载出错，则会
+直接报错。
 
-  加载文件会向共享词典添加或更新记录，不会先清空词典。
-从文件删除一行、切换文件、禁用模式或将路径设为 @code{nil}，
-都不会撤销已经加载的词语。需要恢复内置词典时，启动新的 Emacs
-进程，并确保不再加载不需要的记录。
+  加载词典文件属于增量合并操作，只新增或更新词条，不会先清空已有
+词典。从文件中删去某行、切换词典路径、关闭模式或将路径设为
+@code{nil}，都不会撤销已加载进当前会话的词语。若要恢复纯内置词典，
+请重启 Emacs 并确保不再加载不需要的词条。
 
-  词语不能包含 NUL。保存到文件的词语与标签都必须是非空的单个
-字段，不能包含空白或 NUL；不指定标签时使用 @code{nil}。
-保存字段的校验在修改会话词典之前进行。
+  词典词语不得包含 NUL 字符。写入文件的词语和标签都必须是非空的
+单个字段，不能包含任何空白字符或 NUL；不指定标签时请传
+@code{nil}。字段合法性会在修改会话词典前完成校验。
 
-  同一词语的新词频替换此前的用户词频。词频必须是非负整数，
-所有用户词语的词频总和也必须在模块支持的范围内。
-非法词典文件或超出上限的修改会报错，并保持原有词典不变。
+  为已有词语设置新词频会覆盖此前的用户词频。词频必须是非负整数，
+且全部用户词条的词频总和必须在模块允许的上限内。遇到格式错误的
+词典文件或超出词频上限的修改时，操作会报错并保持原有词典不变。
 
 @node Troubleshooting
 @chapter 排查问题
@@ -387,30 +409,33 @@ Emacs 会安装其中的 Lisp 库、原生模块和 Info 手册，无需手动�
 
 @table @asis
 @item 无法找到或加载模块
-检查 @code{module-file-suffix} 是否非 @code{nil}，确认 Emacs
-支持动态模块。确认已安装适用于当前系统的包，且其中的原生模块
-与 Lisp 库一起安装在包目录中。启用模式时若模块加载失败，模式会
-自动关闭，并在 @samp{*Warnings*} 缓冲区报告原因。更换安装包后，
-重新启动 Emacs 再试。
+先检查 @code{module-file-suffix} 是否为非 @code{nil}，以确认当前
+Emacs 支持动态模块。再核对安装包是否与当前操作系统和架构匹配，
+且原生模块与 Lisp 代码位于同一包目录中。启用模式时若加载失败，
+模式会自动关闭，并在 @samp{*Warnings*} 缓冲区给出具体原因。更换
+安装包后，请重启 Emacs 再试。
 
 @item 提示 @samp{Jieba native module not loaded}
-加载 Lisp 库本身不会加载原生模块。先执行 @kbd{M-x jieba-rs-mode}。
-若模式未能启用，先检查加载警告。
+仅加载 Lisp 库并不会自动载入原生模块。请先执行
+@kbd{M-x jieba-rs-mode}；如果模式无法启用，再查看
+@samp{*Warnings*} 中的加载错误。
 
-@item 某些行没有词边界或词性标签
-确认相应显示已打开，文本未被折叠，并检查
-@code{jieba-rs-max-display-line-length}。超过默认一万字符上限的行
-会被跳过。提高上限前，考虑超长行分词可能带来的停顿。
-参见 @ref{Display}。
+@item 某些行没有显示词边界或词性标签
+确认对应的显示开关已经打开、目标文本未被折叠，并检查
+@code{jieba-rs-max-display-line-length}。超过默认 10000 字符上限
+的行会被自动跳过。在调高上限前，请留意超长行分词可能带来的短暂
+卡顿。参见 @ref{Display}。
 
-@item 词边界与原文错位
-检查自定义 @code{jieba-rs-normalize-rules} 是否改变了字符数量。
-规则必须保持长度；替换多个字符为一个空格会破坏位置对应关系。
+@item 词边界或标签位置与原文错位
+检查自定义的 @code{jieba-rs-normalize-rules} 是否改变了字符串
+长度。归一化规则必须保持逐字符等长替换；将多个字符合并成一个空格
+会破坏字符偏移的对应关系。
 
-@item 词典修改没有生效
-确认 @code{jieba-rs-user-dict} 指向正确的现存文件，再运行
-@kbd{M-x jieba-rs-reload-user-dict} 并检查错误。重载是合并操作，
-不能撤销之前加入的词语。参见 @ref{Dictionaries}。
+@item 修改用户词典后没有生效
+确认 @code{jieba-rs-user-dict} 指向正确且存在的文件，然后执行
+@kbd{M-x jieba-rs-reload-user-dict} 并留意是否报错。需注意重载是
+增量合并操作，不能删除先前已经载入会话的词语。参见
+@ref{Dictionaries}。
 @end table
 
 @node Copying

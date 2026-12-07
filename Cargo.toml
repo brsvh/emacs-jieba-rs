@@ -8,7 +8,7 @@ version = "0.2.1"
 
 [dependencies]
 emacs = "0.21"
-jieba-rs = { version = "0.11.0", features = ["textrank", "tfidf"] }
+jieba-rs = { version = "0.12.0", features = ["textrank", "tfidf"] }
 
 [lib]
 crate-type = ["cdylib"]

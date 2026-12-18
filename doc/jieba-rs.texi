@@ -3,7 +3,7 @@
 @settitle Jieba RS 用户手册
 @documentencoding UTF-8
 @documentlanguage zh_CN
-@set VERSION 0.2.2
+@set VERSION 0.2.3
 @syncodeindex vr fn
 
 @copying

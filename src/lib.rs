@@ -260,9 +260,7 @@ fn load_user_dict(env: &Env, path: LispString) -> Result<()> {
             frequencies.insert(word, frequency)?;
         }
     }
-    // Upstream mutates frequencies before it can report a parse error.
-    let mut jieba = dictionary.jieba.clone();
-    match jieba.load_dict(&mut contents.as_bytes()) {
+    match dictionary.jieba.load_dict(&mut contents.as_bytes()) {
         Ok(()) => {
             for line in contents.lines() {
                 let mut fields = line.split_whitespace();
@@ -272,7 +270,6 @@ fn load_user_dict(env: &Env, path: LispString) -> Result<()> {
                     dictionary.tags.insert(word.into(), tag.into());
                 }
             }
-            dictionary.jieba = jieba;
             dictionary.frequencies = frequencies;
             dictionary.version = dictionary.version.wrapping_add(1);
             Ok(())
@@ -465,6 +462,33 @@ mod tests {
             .map(|t| t.word.as_ref())
             .collect();
         assert!(words.contains(&"长江大桥"));
+    }
+
+    #[test]
+    fn test_load_dict_failure_is_atomic() {
+        let mut jieba = Jieba::new();
+        let before: Vec<String> = jieba
+            .cut("南京市长江大桥", false)
+            .into_iter()
+            .map(|t| t.word.to_owned())
+            .collect();
+        let invalid = "南京市长江大桥 100000000 ns\n错误 invalid n\n";
+        assert!(jieba.load_dict(&mut invalid.as_bytes()).is_err());
+        let after: Vec<String> = jieba
+            .cut("南京市长江大桥", false)
+            .into_iter()
+            .map(|t| t.word.to_owned())
+            .collect();
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn test_segment_all_preserves_oov_cjk() {
+        let dictionary = JIEBA.lock().unwrap();
+        let jieba = &dictionary.jieba;
+        let words: Vec<&str> =
+            jieba.cut_all("我龘你").iter().map(|t| t.word).collect();
+        assert_eq!(words, vec!["我", "龘", "你"]);
     }
 
     #[test]
